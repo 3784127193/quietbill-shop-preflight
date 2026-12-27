@@ -71,25 +71,40 @@ function checkBudget(o) {
     if (!c || c.symbol !== p.symbol) reasons.push("maxPerUse currency does not match price currency");
     else capPerUse = c.wei;
   }
-  if (capTotal === null && capPerUse === null && reasons.length === 0)
-    warnings.push("No maxTotal or maxPerUse supplied: computed costs reported without a budget verdict threshold.");
+  const fmt = (wei, sym) => `${formatUnits(wei, 18)} ${sym}`;
+  // Effective per-request cost depends on how many of `uses` are actually used!
+  const scenario = (k) => ({
+    usedRequests: k,
+    totalCostExact: fmt(totalAllIn, p.symbol),
+    effectivePerRequestExact: fmt(totalAllIn / BigInt(k), p.symbol),
+  });
+  const halfK = Math.max(1, Math.floor(uses / 2));
+  const scenarios = [];
+  const ks = new Set([uses, halfK, 1]);
+  if (o.ifUsed !== undefined) ks.add(Number(o.ifUsed));
+  for (const k of [...ks].sort((a, b) => a - b)) {
+    if (Number.isInteger(k) && k >= 1 && k <= uses) scenarios.push(scenario(k));
+  }
 
   if (capTotal !== null && totalAllIn > capTotal)
     reasons.push(`all-in total ${formatUnits(totalAllIn, 18)} ${p.symbol} exceeds maxTotal ${formatUnits(capTotal, 18)} ${p.symbol}`);
   if (capPerUse !== null && perUseAllIn > capPerUse)
     reasons.push(`per-use all-in ${formatUnits(perUseAllIn, 18)} ${p.symbol} exceeds maxPerUse ${formatUnits(capPerUse, 18)} ${p.symbol}`);
 
-  const fmt = (wei, sym) => `${formatUnits(wei, 18)} ${sym}`;
+  const hasCap = capTotal !== null || capPerUse !== null;
   out({
     ok: reasons.length === 0,
-    verdict: reasons.length === 0 ? (warnings.length ? "REVIEW_NO_CAP" : "WITHIN_BUDGET") : "OVER_BUDGET",
+    verdict: reasons.length !== 0 ? "OVER_BUDGET" : (hasCap ? "WITHIN_BUDGET" : "COST_BREAKDOWN"),
     mode: "budget",
     symbol: p.symbol,
     uses,
+    upfrontNeededExact: fmt(totalAllIn, p.symbol),
     totalSellerPrice: fmt(totalSeller, p.symbol),
-    sellerPricePerRequestExact: fmt(perUseSeller, p.symbol),
+    sellerPricePerRequestIfAllUsed: fmt(perUseSeller, p.symbol),
     allInTotalWithRelayerFee: fmt(totalAllIn, p.symbol),
-    allInPerRequestExact: fmt(perUseAllIn, p.symbol),
+    allInPerRequestIfAllUsed: fmt(perUseAllIn, p.symbol),
+    effectivePerRequestByActualUsage: scenarios,
+    notePerRequestOnlyIfAllUsed: `Per-request figure ${fmt(perUseAllIn, p.symbol)} holds ONLY if all ${uses} requests are used; unused requests raise the effective per-request cost.`,
     relayerFeeChargedOnce: feeWei > 0n ? fmt(feeWei, p.symbol) : "0 (excluded)",
     headroomVsMaxTotal: capTotal !== null ? fmt(capTotal - totalAllIn, p.symbol) : null,
     reasons,
@@ -201,6 +216,17 @@ if (Object.keys(kv).length) {
     else if (k === "fee" || k === "relayerFee") mapped.relayerFee = v;
   }
   await checkBudget(mapped);
+}
+
+// Natural text: "0.0009 BNB for 20 requests plus 0.00006 BNB relay fee"
+const nat = /([0-9.]+)\s*(BNB|USDT)\s*(?:for\s+)?(\d+)\s*(?:requests?|uses)/i.exec(input);
+if (nat) {
+  const feeMatch = /(?:plus|fee|relayer\s*fee)[:\s]+([0-9.]+)\s*(BNB|USDT)?/i.exec(input);
+  await checkBudget({
+    price: `${nat[1]} ${nat[2].toUpperCase()}`,
+    uses: Number(nat[3]),
+    ...(feeMatch ? { relayerFee: `${feeMatch[1]} ${(feeMatch[2] || "BNB").toUpperCase()}` } : {}),
+  });
 }
 
 // Human shorthand: "0.0004 BNB x 20 max 0.01 BNB"
