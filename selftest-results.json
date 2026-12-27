@@ -1,0 +1,220 @@
+{
+  "timestampUtc": "2026-12-27T05:25:18.404Z",
+  "testPayee": "0x7EbD7902b885C5C8AB057a05bb76C5b59FF4092f",
+  "allAssertionsPassed": true,
+  "assertions": [
+    [
+      "T1 ok & SAFE_TO_SIGN",
+      true
+    ],
+    [
+      "T2 tamper caught DO_NOT_PAY",
+      true
+    ],
+    [
+      "T3 fake pool caught",
+      true
+    ],
+    [
+      "T4 expired caught",
+      true
+    ],
+    [
+      "T5 wrong payee caught",
+      true
+    ],
+    [
+      "T6 within budget",
+      true
+    ],
+    [
+      "T7 over budget due to relayer fee",
+      true
+    ]
+  ],
+  "results": {
+    "T1_valid_signed_pass": {
+      "ok": true,
+      "verdict": "SAFE_TO_SIGN",
+      "mode": "bill",
+      "checks": {
+        "schemaAndTagAndPriceWords": true,
+        "signatureRecoversToPayee": true,
+        "officialPoolAndChain": true,
+        "payeeMatchesExpected": true,
+        "ttlOk": true
+      },
+      "payee": "0x7EbD7902b885C5C8AB057a05bb76C5b59FF4092f",
+      "tokenSymbol": "BNB",
+      "amountRaw": "1000000000000000",
+      "amountFormatted": "0.001 BNB",
+      "uses": 20,
+      "perUseRawApprox": "50000000000000",
+      "isPass": true,
+      "ageSec": 1,
+      "expiresInSec": 1799,
+      "expectedPool": {
+        "chainId": 56,
+        "pool": "0x0Eb42804BF897662aF851370eaeAdcDBEC1b97ed"
+      },
+      "reasons": [],
+      "warnings": []
+    },
+    "T2_tampered_amount_1wei": {
+      "ok": false,
+      "verdict": "DO_NOT_PAY",
+      "mode": "bill",
+      "checks": {
+        "schemaAndTagAndPriceWords": true,
+        "signatureRecoversToPayee": false,
+        "officialPoolAndChain": true,
+        "payeeMatchesExpected": null,
+        "ttlOk": true
+      },
+      "payee": "0x7EbD7902b885C5C8AB057a05bb76C5b59FF4092f",
+      "tokenSymbol": "BNB",
+      "amountRaw": "1000000000000000",
+      "amountFormatted": "0.001 BNB",
+      "uses": 20,
+      "perUseRawApprox": "50000000000000",
+      "isPass": true,
+      "ageSec": 1,
+      "expiresInSec": 1799,
+      "expectedPool": {
+        "chainId": 56,
+        "pool": "0x0Eb42804BF897662aF851370eaeAdcDBEC1b97ed"
+      },
+      "reasons": [
+        "EIP-712 signature does not recover to bill.payee"
+      ],
+      "warnings": [
+        "No maxAmount supplied; amount was not compared against a caller budget cap."
+      ]
+    },
+    "T3_resigned_fake_pool": {
+      "ok": false,
+      "verdict": "DO_NOT_PAY",
+      "mode": "bill",
+      "checks": {
+        "schemaAndTagAndPriceWords": true,
+        "signatureRecoversToPayee": true,
+        "officialPoolAndChain": false,
+        "payeeMatchesExpected": null,
+        "ttlOk": true
+      },
+      "payee": "0x7EbD7902b885C5C8AB057a05bb76C5b59FF4092f",
+      "tokenSymbol": "BNB",
+      "amountRaw": "1000000000000000",
+      "amountFormatted": "0.001 BNB",
+      "uses": 20,
+      "perUseRawApprox": "50000000000000",
+      "isPass": true,
+      "ageSec": 1,
+      "expiresInSec": 1799,
+      "expectedPool": {
+        "chainId": 56,
+        "pool": "0x0Eb42804BF897662aF851370eaeAdcDBEC1b97ed"
+      },
+      "reasons": [
+        "chainId=56 pool=0x1111111111111111111111111111111111111111 is NOT the official Quiet Bill Privacy Pool (expected chainId=56, pool=0x0Eb42804BF897662aF851370eaeAdcDBEC1b97ed)"
+      ],
+      "warnings": [
+        "No maxAmount supplied; amount was not compared against a caller budget cap."
+      ]
+    },
+    "T4_resigned_expired": {
+      "ok": false,
+      "verdict": "DO_NOT_PAY",
+      "mode": "bill",
+      "checks": {
+        "schemaAndTagAndPriceWords": true,
+        "signatureRecoversToPayee": true,
+        "officialPoolAndChain": true,
+        "payeeMatchesExpected": null,
+        "ttlOk": false
+      },
+      "payee": "0x7EbD7902b885C5C8AB057a05bb76C5b59FF4092f",
+      "tokenSymbol": "BNB",
+      "amountRaw": "1000000000000000",
+      "amountFormatted": "0.001 BNB",
+      "uses": 20,
+      "perUseRawApprox": "50000000000000",
+      "isPass": true,
+      "ageSec": 2000,
+      "expiresInSec": -10,
+      "expectedPool": {
+        "chainId": 56,
+        "pool": "0x0Eb42804BF897662aF851370eaeAdcDBEC1b97ed"
+      },
+      "reasons": [
+        "bill EXPIRED 10s ago"
+      ],
+      "warnings": [
+        "No maxAmount supplied; amount was not compared against a caller budget cap."
+      ]
+    },
+    "T5_wrong_expected_payee": {
+      "ok": false,
+      "verdict": "DO_NOT_PAY",
+      "mode": "bill",
+      "checks": {
+        "schemaAndTagAndPriceWords": true,
+        "signatureRecoversToPayee": true,
+        "officialPoolAndChain": true,
+        "payeeMatchesExpected": false,
+        "ttlOk": true
+      },
+      "payee": "0x7EbD7902b885C5C8AB057a05bb76C5b59FF4092f",
+      "tokenSymbol": "BNB",
+      "amountRaw": "1000000000000000",
+      "amountFormatted": "0.001 BNB",
+      "uses": 20,
+      "perUseRawApprox": "50000000000000",
+      "isPass": true,
+      "ageSec": 2,
+      "expiresInSec": 1798,
+      "expectedPool": {
+        "chainId": 56,
+        "pool": "0x0Eb42804BF897662aF851370eaeAdcDBEC1b97ed"
+      },
+      "reasons": [
+        "payee 0x7EbD7902b885C5C8AB057a05bb76C5b59FF4092f does not match expectedPayee 0x2222222222222222222222222222222222222222"
+      ],
+      "warnings": [
+        "No maxAmount supplied; amount was not compared against a caller budget cap."
+      ]
+    },
+    "T6_budget_pass_plus_fee": {
+      "ok": true,
+      "verdict": "WITHIN_BUDGET",
+      "mode": "budget",
+      "symbol": "BNB",
+      "uses": 20,
+      "totalSellerPrice": "0.001 BNB",
+      "sellerPricePerRequestExact": "0.00005 BNB",
+      "allInTotalWithRelayerFee": "0.00106 BNB",
+      "allInPerRequestExact": "0.000053 BNB",
+      "relayerFeeChargedOnce": "0.00006 BNB",
+      "headroomVsMaxTotal": "0.00004 BNB",
+      "reasons": [],
+      "warnings": []
+    },
+    "T7_budget_over_cap": {
+      "ok": false,
+      "verdict": "OVER_BUDGET",
+      "mode": "budget",
+      "symbol": "BNB",
+      "uses": 20,
+      "totalSellerPrice": "0.001 BNB",
+      "sellerPricePerRequestExact": "0.00005 BNB",
+      "allInTotalWithRelayerFee": "0.00106 BNB",
+      "allInPerRequestExact": "0.000053 BNB",
+      "relayerFeeChargedOnce": "0.00006 BNB",
+      "headroomVsMaxTotal": "-0.00006 BNB",
+      "reasons": [
+        "all-in total 0.00106 BNB exceeds maxTotal 0.001 BNB"
+      ],
+      "warnings": []
+    }
+  }
+}
